@@ -2,6 +2,10 @@ package br.uffs.cc.jarena;
 
 public class AgenteEspectral extends Agente
 {
+	private boolean estaAbsorvendo = false;
+	private boolean dividiuNestaVisita = false;
+	private final int ENERGIA_MINIMA_PARA_DIVIDIR = 1020;
+
 	public AgenteEspectral(Integer x, Integer y, Integer energia) {
 		super(x, y, energia);
 		setDirecao(geraDirecaoAleatoria());
@@ -10,17 +14,27 @@ public class AgenteEspectral extends Agente
 	
 	@Override
 	public void pensa() {
+		if (estaAbsorvendo) {
+			para();
+			estaAbsorvendo = false;
+			return;
+		}
+		dividiuNestaVisita = false;
+
 		if(!podeMoverPara(getDirecao())) {
 			setDirecao(geraDirecaoAleatoria());
-		}
-		
-		if(podeDividir() && getEnergia() >= 800) {
-			divide();
 		}
 	}
 	
 	@Override
 	public void recebeuEnergia() {
+		System.out.println("[Agente "+ getId()+ "] ACHEI MUSHROOWNS! Recarregando... Energia "+ getEnergia()+" CÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢mbio");
+		this.estaAbsorvendo = true;
+		para();
+		if (!dividiuNestaVisita && podeDividir() && getEnergia() > ENERGIA_MINIMA_PARA_DIVIDIR){
+			dividiuNestaVisita = true;
+			divide();
+		}
 	}
 	
 	@Override
