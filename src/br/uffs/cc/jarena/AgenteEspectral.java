@@ -4,19 +4,33 @@ public class AgenteEspectral extends Agente
 {
 	private boolean estaAbsorvendo = false;
 	private boolean estaEmCombate = false;
+	private boolean buscandoEnergia = true;
+	private boolean estaNaZonaSegura = false;
 	private boolean dividiuNestaVisita = false;
+	private final int ZONA_CENTRO_X = 350;
+	private final int ZONA_CENTRO_Y = 400;
+	private final int ZONA_RAIO	 = 150;
 	private final int ENERGIA_MINIMA_PARA_DIVIDIR = 1020;
 	private final int ENERGIA_MINIMA_PARA_ATACAR = 500;
 	private final int ENERGIA_MINIMA_PARA_FUGIR = 500;
+	private final double CHANCE_MUDAR_DIRECAO = 0.05;
 
 	public AgenteEspectral(Integer x, Integer y, Integer energia) {
 		super(x, y, energia);
 		setDirecao(geraDirecaoAleatoria());
 		System.out.println("[Agente "+ getId() + "] Criado! posicao: (" + getX() + "," +getY() + ") Energia: " + getEnergia()+" Cambio");
 	}
-	
+
+	private void checaZonaSegura(){
+        if(estaNaZonaSegura) return;
+		if (getX() > (ZONA_CENTRO_X - ZONA_RAIO) && getX()< (ZONA_CENTRO_X+ZONA_RAIO) && getY() > (ZONA_CENTRO_Y - ZONA_RAIO) && getY() < (ZONA_CENTRO_Y + ZONA_RAIO)){
+			estaNaZonaSegura = true;
+		}
+	}
+
 	@Override
 	public void pensa() {
+		checaZonaSegura();
 		if (estaAbsorvendo) {
 			para();
 			estaAbsorvendo = false;
@@ -31,9 +45,31 @@ public class AgenteEspectral extends Agente
 			estaEmCombate = false;
 		}
 
-		if(!podeMoverPara(getDirecao())) {
-			setDirecao(geraDirecaoAleatoria());
+		if (buscandoEnergia && getEnergia() > ENERGIA_MINIMA_PARA_ATACAR) {
+			buscandoEnergia = false;
 		}
+
+		if (!estaNaZonaSegura) {
+			boolean linhaX = Math.random() < 0.5;
+			int direcao = getDirecao();
+			if (linhaX) {
+				if (getX() < ZONA_CENTRO_X) direcao = DIREITA;
+				else if (getX() > ZONA_CENTRO_X) direcao = ESQUERDA;
+				else if (getY() < ZONA_CENTRO_Y) direcao = BAIXO;
+				else if (getY() > ZONA_CENTRO_Y) direcao = CIMA;
+			} else {
+				if (getY() < ZONA_CENTRO_Y) direcao = BAIXO;
+				else if (getY() > ZONA_CENTRO_Y) direcao = CIMA;
+				else if (getX() < ZONA_CENTRO_X) direcao = DIREITA;
+				else if (getX() > ZONA_CENTRO_X) direcao = ESQUERDA;
+			}
+			setDirecao(direcao);
+		} else {
+			if (!podeMoverPara(getDirecao())) setDirecao(geraDirecaoAleatoria());
+			if (Math.random() < CHANCE_MUDAR_DIRECAO) setDirecao(geraDirecaoAleatoria());
+			if (!buscandoEnergia && getEnergia() > ENERGIA_MINIMA_PARA_ATACAR && Math.random() < 0.2) setDirecao(geraDirecaoAleatoria());
+		}
+		if (!podeMoverPara(getDirecao())) setDirecao(geraDirecaoAleatoria());
 	}
 	
 	@Override
@@ -41,6 +77,9 @@ public class AgenteEspectral extends Agente
 		System.out.println("[Agente "+ getId()+ "] ACHEI MUSHROOWNS! Recarregando... Energia "+ getEnergia()+" Câmbio");
 		this.estaAbsorvendo = true;
 		para();
+		if (getEnergia() > ENERGIA_MINIMA_PARA_ATACAR){
+			this.buscandoEnergia = false;
+		}
 		if (!dividiuNestaVisita && podeDividir() && getEnergia() > ENERGIA_MINIMA_PARA_DIVIDIR){
 			dividiuNestaVisita = true;
 			divide();
