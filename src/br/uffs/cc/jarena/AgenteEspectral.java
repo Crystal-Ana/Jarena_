@@ -7,6 +7,9 @@ public class AgenteEspectral extends Agente
 	private boolean buscandoEnergia = true;
 	private boolean estaNaZonaSegura = false;
 	private boolean dividiuNestaVisita = false;
+	private int turnosAndando = 0;
+	private int turnosParado = 0;
+	private boolean emPausaEconomia = false;
 	private final int ZONA_CENTRO_X = 350;
 	private final int ZONA_CENTRO_Y = 400;
 	private final int ZONA_RAIO	 = 150;
@@ -44,11 +47,27 @@ public class AgenteEspectral extends Agente
 			}
 			estaEmCombate = false;
 		}
-
+		if (getEnergia() <= 350) {
+			para();
+			return;
+		}
+		if (getEnergia() > 350) {
+			if (emPausaEconomia) {
+				turnosParado++;
+				if (turnosParado < 8) { para(); return; }
+				emPausaEconomia = false;
+				turnosParado = 0;
+				turnosAndando = 0;
+			} else if (turnosAndando >= 3) {
+				emPausaEconomia = true;
+				turnosParado = 0;
+				para();
+				return;
+			}
+		}
 		if (buscandoEnergia && getEnergia() > ENERGIA_MINIMA_PARA_ATACAR) {
 			buscandoEnergia = false;
 		}
-
 		if (!estaNaZonaSegura) {
 			boolean linhaX = Math.random() < 0.5;
 			int direcao = getDirecao();
@@ -70,6 +89,8 @@ public class AgenteEspectral extends Agente
 			if (!buscandoEnergia && getEnergia() > ENERGIA_MINIMA_PARA_ATACAR && Math.random() < 0.2) setDirecao(geraDirecaoAleatoria());
 		}
 		if (!podeMoverPara(getDirecao())) setDirecao(geraDirecaoAleatoria());
+		turnosAndando++;
+		if (turnosAndando >= 3) emPausaEconomia = true;
 	}
 	
 	@Override
