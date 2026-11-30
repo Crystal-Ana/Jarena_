@@ -10,6 +10,8 @@ public class AgenteEspectral extends Agente
 	private int turnosAndando = 0;
 	private int turnosParado = 0;
 	private boolean emPausaEconomia = false;
+	private final boolean grupoExplorador;
+	private int contadorEconomiaReserva = 0;
 	private final int ZONA_CENTRO_X = 350;
 	private final int ZONA_CENTRO_Y = 400;
 	private final int ZONA_RAIO	 = 150;
@@ -20,6 +22,7 @@ public class AgenteEspectral extends Agente
 
 	public AgenteEspectral(Integer x, Integer y, Integer energia) {
 		super(x, y, energia);
+		grupoExplorador = getId() > 33 || getId() % 4 == 3;
 		setDirecao(geraDirecaoAleatoria());
 		System.out.println("[Agente "+ getId() + "] Criado! posicao: (" + getX() + "," +getY() + ") Energia: " + getEnergia()+" Cambio");
 	}
@@ -46,6 +49,10 @@ public class AgenteEspectral extends Agente
 				return;
 			}
 			estaEmCombate = false;
+		}
+		if (!grupoExplorador) {
+			moveReserva();
+			return;
 		}
 		if (getEnergia() <= 350) {
 			para();
@@ -92,6 +99,35 @@ public class AgenteEspectral extends Agente
 		turnosAndando++;
 		if (turnosAndando >= 3) emPausaEconomia = true;
 	}
+
+	private void moveReserva() {
+		contadorEconomiaReserva++;
+		if (contadorEconomiaReserva % 3 != 0) {
+			para();
+			return;
+		}
+
+		if (!podeMoverPara(getDirecao())) {
+			int[] direcoes = {CIMA, DIREITA, BAIXO, ESQUERDA};
+			for (int direcao : direcoes) {
+				if (direcao != getDirecao() && podeMoverPara(direcao)) {
+					setDirecao(direcao);
+					return;
+				}
+			}
+			para();
+		} else if (Math.random() < 0.03) {
+			int[] direcoes = {CIMA, DIREITA, BAIXO, ESQUERDA};
+			int inicio = (int) (Math.random() * direcoes.length);
+			for (int i = 0; i < direcoes.length; i++) {
+				int direcao = direcoes[(inicio + i) % direcoes.length];
+				if (podeMoverPara(direcao)) {
+					setDirecao(direcao);
+					return;
+				}
+			}
+		}
+	}
 	
 	@Override
 	public void recebeuEnergia() {
@@ -101,7 +137,7 @@ public class AgenteEspectral extends Agente
 		if (getEnergia() > ENERGIA_MINIMA_PARA_ATACAR){
 			this.buscandoEnergia = false;
 		}
-		if (!dividiuNestaVisita && podeDividir() && getEnergia() > ENERGIA_MINIMA_PARA_DIVIDIR){
+		if (grupoExplorador && !dividiuNestaVisita && podeDividir() && getEnergia() > ENERGIA_MINIMA_PARA_DIVIDIR){
 			dividiuNestaVisita = true;
 			divide();
 		}
