@@ -4,6 +4,12 @@ public class AgenteEspectral extends Agente
 {
 	private boolean estaAbsorvendo = false;
 	private boolean estaEmCombate = false;
+	private boolean alvosAqui = false;
+	private int alvoY;
+	private int alvoX;
+	private boolean temAlvoIgnorado = false;
+	private int alvoIgnoradoX;
+	private int alvoIgnoradoY;
 	private boolean buscandoEnergia = true;
 	private boolean estaNaZonaSegura = false;
 	private boolean dividiuNestaVisita = false;
@@ -18,6 +24,8 @@ public class AgenteEspectral extends Agente
 	private final int ENERGIA_MINIMA_PARA_DIVIDIR = 1020;
 	private final int ENERGIA_MINIMA_PARA_ATACAR = 500;
 	private final int ENERGIA_MINIMA_PARA_FUGIR = 500;
+	private final int ENERGIA_MINIMA_PARA_SEGUIR_ALVO = 100;
+	private final int DISTANCIA_MAXIMA_COGUMELO = 125;
 	private final double CHANCE_MUDAR_DIRECAO = 0.05;
 
 	public AgenteEspectral(Integer x, Integer y, Integer energia) {
@@ -36,7 +44,6 @@ public class AgenteEspectral extends Agente
 			estaNaZonaSegura = true;
 		}
 	}
-
 	@Override
 	public void pensa() {
 		checaZonaSegura();
@@ -52,6 +59,40 @@ public class AgenteEspectral extends Agente
 				return;
 			}
 			estaEmCombate = false;
+			alvosAqui = false;
+		}
+		if (alvosAqui && getX() == alvoX && getY() == alvoY) {
+			alvosAqui = false;
+			temAlvoIgnorado = true;
+			alvoIgnoradoX = alvoX;
+			alvoIgnoradoY = alvoY;
+			para();
+			return;
+		}
+		if (alvosAqui) {
+			if (getX() < alvoX) setDirecao(DIREITA);
+			else if (getX() > alvoX) setDirecao(ESQUERDA);
+			else if (getY() < alvoY) setDirecao(BAIXO);
+			else if (getY() > alvoY) setDirecao(CIMA);
+			if (getX() == alvoX && getY() == alvoY) {
+				alvosAqui = false;
+				temAlvoIgnorado = true;
+				alvoIgnoradoX = alvoX;
+				alvoIgnoradoY = alvoY;
+				para();
+				return;
+			}
+			if (!podeMoverPara(getDirecao())) {
+				setDirecao(geraDirecaoAleatoria());
+				alvosAqui = false;
+				temAlvoIgnorado = true;
+				alvoIgnoradoX = alvoX;
+				alvoIgnoradoY = alvoY;
+			}
+			turnosAndando = 0;
+			turnosParado = 0;
+			emPausaEconomia = false;
+			return;
 		}
 		if (!grupoExplorador) {
 			moveReserva();
@@ -138,6 +179,7 @@ public class AgenteEspectral extends Agente
 		// Invocado sempre que o agente recebe energia.
 		System.out.println("[Agente "+ getId()+ "] ACHEI MUSHROOWNS! Recarregando... Energia "+ getEnergia()+" Câmbio");
 		this.estaAbsorvendo = true;
+		temAlvoIgnorado = false;
 		para();
 		enviaMensagem("Achei_Mushroownss " + getX() + " "+ getY() + " " + getId());
 		if (getEnergia() > ENERGIA_MINIMA_PARA_ATACAR){
