@@ -234,6 +234,35 @@ public class AgenteEspectral extends Agente
 			return;
 		}
 		switch (tipo) {
+			case "Achei_Mushroownss" -> {
+				int distancia = Math.abs(getX() - x) + Math.abs(getY() - y);
+				int passosAteAlvo = (distancia + Constants.ENTIDADE_VELOCIDADE - 1) / Constants.ENTIDADE_VELOCIDADE;
+				boolean modoEconomia = !grupoExplorador || getEnergia() <= 350;
+				int distanciaMaxima = modoEconomia ? 6 * Constants.ENTIDADE_VELOCIDADE : DISTANCIA_MAXIMA_COGUMELO;
+				double chanceSeguir = 1.0;
+				if (modoEconomia && passosAteAlvo > 3 && passosAteAlvo <= 5) chanceSeguir = 0.5;
+				else if (modoEconomia && passosAteAlvo == 6) chanceSeguir = 0.25;
+				if (getEnergia() >= ENERGIA_MINIMA_PARA_SEGUIR_ALVO
+						&& (!modoEconomia || passosAteAlvo <= 6)
+						&& distancia <= distanciaMaxima
+						&& !alvosAqui && !estaAbsorvendo
+						&& (!temAlvoIgnorado || x != alvoIgnoradoX || y != alvoIgnoradoY)
+						&& (x != getX() || y != getY())) {
+					if (Math.random() <= chanceSeguir) {
+						alvosAqui = true;
+						alvoX = x;
+						alvoY = y;
+						temAlvoIgnorado = false;
+						emPausaEconomia = false;
+						turnosAndando = 0;
+						turnosParado = 0;
+					} else {
+						temAlvoIgnorado = true;
+						alvoIgnoradoX = x;
+						alvoIgnoradoY = y;
+					}
+				}
+			}
 			case "Buscando_mushroowwns" -> {
                 if (grupoExplorador && buscandoEnergia && !alvosAqui && !estaAbsorvendo) setDirecao(geraDirecaoAleatoria());
             }
