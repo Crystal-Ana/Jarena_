@@ -22,6 +22,9 @@ public class AgenteEspectral extends Agente
 
 	public AgenteEspectral(Integer x, Integer y, Integer energia) {
 		super(x, y, energia);
+		// A arena intercala os 15 Espectrals com os 15 inimigos; IDs alternados
+		// dividem os Espectrals iniciais em dois grupos de 7 e 8 agentes.
+		// Somente exploradores se dividem, então seus clones também exploram.
 		grupoExplorador = getId() > 33 || getId() % 4 == 3;
 		setDirecao(geraDirecaoAleatoria());
 		System.out.println("[Agente "+ getId() + "] Criado! posicao: (" + getX() + "," +getY() + ") Energia: " + getEnergia()+" Cambio");
@@ -72,8 +75,9 @@ public class AgenteEspectral extends Agente
 				return;
 			}
 		}
-		if (buscandoEnergia && getEnergia() > ENERGIA_MINIMA_PARA_ATACAR) {
-			buscandoEnergia = false;
+		if (buscandoEnergia) {
+			if (getEnergia() > ENERGIA_MINIMA_PARA_ATACAR) buscandoEnergia = false;
+			else if (Math.random() < 0.1) enviaMensagem("Buscando_mushroowwns " + getX() + " " + getY());
 		}
 		if (!estaNaZonaSegura) {
 			boolean linhaX = Math.random() < 0.5;
@@ -128,12 +132,14 @@ public class AgenteEspectral extends Agente
 			}
 		}
 	}
-	
+
 	@Override
 	public void recebeuEnergia() {
+		// Invocado sempre que o agente recebe energia.
 		System.out.println("[Agente "+ getId()+ "] ACHEI MUSHROOWNS! Recarregando... Energia "+ getEnergia()+" Câmbio");
 		this.estaAbsorvendo = true;
 		para();
+		enviaMensagem("Achei_Mushroownss " + getX() + " "+ getY() + " " + getId());
 		if (getEnergia() > ENERGIA_MINIMA_PARA_ATACAR){
 			this.buscandoEnergia = false;
 		}
@@ -149,22 +155,28 @@ public class AgenteEspectral extends Agente
 		this.estaEmCombate = true;
 		if(getEnergia() < ENERGIA_MINIMA_PARA_FUGIR){
 			System.out.println("[Agente "+ getId()+ "] Fugindo! INimigo muito forte! Câmbio.");
+			enviaMensagem("inimigo_forte " + getX() + " " + getY());
 			setDirecao(geraDirecaoAleatoria());
 		}
+		// Invocado quando o agente está na mesma posição que um agente inimigo
+		// e eles estão batalhando (ambos tomam dano).
 	}
 	
 	@Override
 	public void ganhouCombate() {
 		System.out.println("[Agente " + getId()+ "] VITÓRIA! Ganhei no combate! Energia atual: "+ getEnergia()+" Câmbio");
+		enviaMensagem("inimigo_morto " + getX() + " " + getY());
 		setDirecao(geraDirecaoAleatoria());
+		// Invocado se estamos batalhando e nosso inimigo morreu.
 	}
 	
 	@Override
 	public void recebeuMensagem(String msg) {
 	}
-	
+
 	@Override
 	public String getEquipe() {
+		// Definimos que o nome da equipe do agente é "Espectral".
 		return "Espectral";
 	}
 }
