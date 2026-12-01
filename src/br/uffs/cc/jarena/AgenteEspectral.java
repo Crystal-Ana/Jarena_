@@ -213,7 +213,38 @@ public class AgenteEspectral extends Agente
 	}
 	
 	@Override
+        @SuppressWarnings("UnnecessaryReturnStatement")
 	public void recebeuMensagem(String msg) {
+		// Invocado sempre que um agente aliado próximo envia uma mensagem.
+		if (msg == null) return;
+		
+
+		String[] partes = msg.split(" ");
+		if (partes.length < 3){
+			
+			return;
+		} 
+		String tipo = partes[0];
+		int x,y;
+		try {
+			x = Integer.parseInt(partes[1]);
+			y = Integer.parseInt(partes[2]);
+		} catch (NumberFormatException e){
+			
+			return;
+		}
+		switch (tipo) {
+			case "Buscando_mushroowwns" -> {
+                if (grupoExplorador && buscandoEnergia && !alvosAqui && !estaAbsorvendo) setDirecao(geraDirecaoAleatoria());
+            }
+            case "inimigo_forte" -> {
+                if (getX() == x && getY() == y) setDirecao(geraDirecaoAleatoria());
+                else if (getEnergia() < ENERGIA_MINIMA_PARA_ATACAR && Math.random() < 0.3) setDirecao(geraDirecaoAleatoria());
+            }
+            case "inimigo_morto" -> {
+                if (Math.random() < 0.5) setDirecao(geraDirecaoAleatoria());
+            }
+        }
 	}
 
 	@Override
